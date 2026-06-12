@@ -1,0 +1,5 @@
+airsim==1.8.1
+mazelib>=0.9.16
+matplotlib>=3.8
+networkx>=3.2
+numpy>=1.26
