@@ -25,6 +25,7 @@
 #  and are NOT called by make_configs().
 # ============================================================================
 import airsim
+import os
 import math
 import time
 import numpy as np
@@ -65,7 +66,25 @@ def load_grid(csv_path):
             grid.append([int(x) for x in row if x.strip() != ''])
     return grid
 
-grid = load_grid(r'C:\Users\Ediz\Desktop\outputs\maze_grid\occupancy_grid.csv')
+# The occupancy grid is produced by a SEPARATE maze-generator script. Resolve its path so
+# the code runs on any machine without editing this line, trying in order:
+#   1. the MAZE_GRID_CSV environment variable, if set  (set this to point anywhere)
+#   2. the default generator output path used during development
+#   3. an 'occupancy_grid.csv' sitting next to this script (drop one here to run anywhere)
+_GRID_CANDIDATES = [
+    os.environ.get("MAZE_GRID_CSV"),
+    r"C:\Users\Ediz\Desktop\outputs\maze_grid\occupancy_grid.csv",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "occupancy_grid.csv"),
+]
+GRID_CSV = next((p for p in _GRID_CANDIDATES if p and os.path.isfile(p)), None)
+if GRID_CSV is None:
+    raise SystemExit(
+        "Could not find the maze occupancy-grid CSV.\n"
+        "Set the MAZE_GRID_CSV environment variable to its path, or place an "
+        "'occupancy_grid.csv' next to this script.\n"
+        "(It is produced by the separate maze-generator script.)")
+print(f"Loading maze grid: {GRID_CSV}")
+grid = load_grid(GRID_CSV)
 start = (1, 1)
 goal = (11, 11) #because the maze generated is size*2+1, so 23 is the goal if size=12
 
@@ -1401,7 +1420,6 @@ raw_path    = linear_densify(simplified, points_per_segment=10)   # raw A* geome
 # ============================================================================
 # ===[ METRICS: per-tick flight-quality telemetry ]===
 # ============================================================================
-import os
 import datetime
 import statistics
 
